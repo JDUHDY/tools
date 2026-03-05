@@ -1,0 +1,665 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>批量用户生成工具</title>
+    <style>
+        /* 通用样式 */
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f4f9;
+            margin: 0;
+            padding: 10px;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: auto;
+            display: flex;
+            gap: 20px;
+        }
+
+        .button-bar {
+            max-width: 1400px;
+            margin: 0 auto 20px auto;
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+        }
+
+        .button-bar button {
+            margin: 0;
+            background-color: #3498db;
+            color: white;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+
+        .button-bar button:hover {
+            background-color: #2980b9;
+        }
+
+        .button-bar button:nth-child(2),
+        .button-bar button:nth-child(3),
+        .button-bar button:nth-child(4) {
+            background-color: #27ae60;
+        }
+
+        .button-bar button:nth-child(2):hover,
+        .button-bar button:nth-child(3):hover,
+        .button-bar button:nth-child(4):hover {
+            background-color: #219a52;
+        }
+
+        h1 {
+            text-align: center;
+            color: #2c3e50;
+            font-size: 24px;
+            margin-bottom: 20px;
+        }
+
+        /* 左右两栏布局 */
+        .left-panel, .right-panel {
+            flex: 1;
+            background-color: #fff;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        /* 表单布局 */
+        form {
+            display: flex;
+            flex-direction: column;
+        }
+
+        label {
+            font-size: 16px;
+            margin-bottom: 8px;
+            color: #555;
+        }
+
+        textarea, input, button {
+            padding: 12px;
+            font-size: 16px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            resize: vertical;
+        }
+
+        textarea {
+            width: 100%;
+            min-height: 100px;
+            border-color: #ccc;
+        }
+
+        input {
+            width: 100%;
+            border-color: #ccc;
+        }
+
+        input:focus, textarea:focus {
+            outline: none;
+            border-color: #3498db;
+            box-shadow: 0 0 0 2px rgba(52, 152, 219, 0.2);
+        }
+
+        .required::after {
+            content: " *";
+            color: #e74c3c;
+        }
+
+        .validation-msg {
+            font-size: 12px;
+            color: #e74c3c;
+            margin-top: -15px;
+            margin-bottom: 10px;
+            display: none;
+        }
+
+        .validation-msg.show {
+            display: block;
+        }
+
+        .toast {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background-color: #333;
+            color: white;
+            padding: 12px 24px;
+            border-radius: 6px;
+            font-size: 14px;
+            z-index: 1000;
+            opacity: 0;
+            transition: opacity 0.3s;
+            pointer-events: none;
+        }
+
+        .toast.show {
+            opacity: 1;
+        }
+
+        .toast.success {
+            background-color: #27ae60;
+        }
+
+        .toast.error {
+            background-color: #e74c3c;
+        }
+
+        button {
+            background-color: #3498db;
+            color: white;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+
+        button:hover {
+            background-color: #2980b9;
+        }
+
+        /* 文件内容预览 */
+        pre {
+            background-color: #f8f8f8;
+            padding: 20px;
+            border-radius: 6px;
+            border: 1px solid #ccc;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            font-size: 14px;
+            line-height: 1.5;
+            max-height: 600px;
+            overflow-y: auto;
+        }
+
+        h2 {
+            color: #2c3e50;
+            font-size: 18px;
+            margin-bottom: 15px;
+            margin-top: 0;
+            text-align: center;
+        }
+
+        .preview-section {
+            margin-bottom: 30px;
+        }
+
+        .preview-title {
+            font-weight: bold;
+            color: #555;
+            margin-bottom: 10px;
+        }
+
+        .preview-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .preview-title {
+            font-weight: bold;
+            color: #555;
+            margin-bottom: 0;
+        }
+
+        .copy-btn {
+            background-color: #95a5a6;
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+            transition: background-color 0.3s;
+        }
+
+        .copy-btn:hover {
+            background-color: #7f8c8d;
+        }
+
+        .preview-section {
+            margin-bottom: 30px;
+            position: relative;
+        }
+
+        .preview-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .preview-title {
+            font-weight: bold;
+            color: #555;
+            margin-bottom: 0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .preview-title .count-badge {
+            background-color: #3498db;
+            color: white;
+            padding: 2px 8px;
+            border-radius: 5px;
+            font-size: 12px;
+        }
+
+        .copy-btn {
+            position: absolute;
+            top: 0;
+            right: 0;
+            background-color: #95a5a6;
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+            transition: background-color 0.3s;
+            opacity: 1;
+        }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+</head>
+<body>
+
+    <div id="toast" class="toast"></div>
+    <div class="button-bar">
+        <button type="button" onclick="clearForm()" style="background-color: #e74c3c;">清空表单</button>
+        <button type="button" onclick="generateZip()">打包ZIP下载</button>
+        <button type="button" onclick="exportUserJson()">导出用户JSON配置</button>
+        <button type="button" onclick="exportGroupJson()">导出分组JSON配置</button>
+        <button type="button" onclick="exportTxtAccounts()">导出TXT账号文档</button>
+        <button type="button" onclick="importConfig()" style="background-color: #e67e22;">导入JSON配置</button>
+        <input type="file" id="importFile" accept=".json" style="display: none;" onchange="handleImport(event)" />
+    </div>
+    <div class="container">
+        <div class="left-panel">
+            <h2>输入区</h2>
+            <form id="contactForm">
+                <label for="loginUrl">登录网址：</label>
+                <input type="text" id="loginUrl" placeholder="请输入登录网址" oninput="updatePreview()" />
+
+                <label for="contacts" class="required">用户列表（每行一个，格式：名称 密码）：</label>
+                <textarea id="contacts" placeholder="请输入用户名称，每行一个（可选加密码，如：张三 abc123）" oninput="updatePreview()"></textarea>
+                <div class="validation-msg" id="contactsMsg">请输入至少一个用户</div>
+
+                <label for="groups">所属组（每行一个，留空则为空数组）：</label>
+                <textarea id="groups" placeholder="请输入所属组，多个组名称每行一个" oninput="updatePreview()"></textarea>
+
+                <label for="allowGroups">允许主动与这些组通信（每行一个，留空则为空数组）：</label>
+                <textarea id="allowGroups" placeholder="请输入允许主动与这些组通信的组名，每行一个" oninput="updatePreview()"></textarea>
+
+                <label for="allowUsers">允许主动与这些用户通信（每行一个，留空则为空数组）：</label>
+                <textarea id="allowUsers" placeholder="请输入允许主动与这些用户通信的用户名，每行一个" oninput="updatePreview()"></textarea>
+            </form>
+        </div>
+
+        <div class="right-panel">
+            <h2>预览区</h2>
+
+            <div class="preview-section">
+                <div class="preview-header">
+                    <div class="preview-title">用户JSON配置 <span class="count-badge" id="userCount">0个用户</span></div>
+                </div>
+                <button class="copy-btn" onclick="copyToClipboard('userPreview')">复制</button>
+                <pre id="userPreview">[]</pre>
+            </div>
+
+            <div class="preview-section">
+                <div class="preview-header">
+                    <div class="preview-title">分组JSON配置 <span class="count-badge" id="groupCount">0个分组</span></div>
+                </div>
+                <button class="copy-btn" onclick="copyToClipboard('groupPreview')">复制</button>
+                <pre id="groupPreview">[]</pre>
+            </div>
+
+            <div class="preview-section">
+                <div class="preview-header">
+                    <div class="preview-title">账号文档预览</div>
+                </div>
+                <button class="copy-btn" onclick="copyToClipboard('txtPreview')">复制</button>
+                <pre id="txtPreview"></pre>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 生成随机密码
+        function generatePassword() {
+            const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@%^&*()-_=+[]:;<>.,?';
+            let password = '';
+            const len = 20; // 密码长度固定20位
+            for (let i = 0; i < len; i++) {
+                password += chars.charAt(Math.floor(Math.random() * chars.length));
+            }
+            return password;
+        }
+
+        // 转换多行文本为 JSON 数组
+        function linesToJsonArray(input) {
+            const lines = input.trim().split('\n').map(line => line.trim()).filter(line => line);
+            return JSON.stringify(lines);
+        }
+
+        // 实时预览功能
+        function updatePreview() {
+            const loginUrl = document.getElementById('loginUrl').value.trim();
+            const contacts = document.getElementById('contacts').value.trim();
+            const groups = document.getElementById('groups').value.trim();
+            const allowGroups = document.getElementById('allowGroups').value.trim();
+            const allowUsers = document.getElementById('allowUsers').value.trim();
+
+            // 生成分组JSON
+            const groupList = groups ? groups.split('\n').map(line => line.trim()).filter(line => line) : [];
+            const groupJson = groupList.map(name => ({ "名称": name }));
+
+            // 解析用户
+            const contactList = contacts ? contacts.split('\n').map(line => line.trim()).filter(line => line) : [];
+            const allowedUsers = allowUsers ? allowUsers.split('\n').map(line => line.trim()).filter(line => line) : [];
+
+            const parsedContacts = contactList.map(line => {
+                const parts = line.split(/\s+/);
+                const name = parts[0].trim();
+                const password = parts.length > 1 ? parts[1].trim() : generatePassword();
+                return { name, password };
+            });
+
+            // 生成用户JSON
+            const groupsJson = linesToJsonArray(groups);
+            const allowGroupsJson = linesToJsonArray(allowGroups);
+            const allowUsersJson = linesToJsonArray(allowUsers);
+
+            const userJson = parsedContacts.map(({ name, password }) => {
+                return {
+                    "停用": false,
+                    "名称": name,
+                    "密码": password,
+                    "储存空间": "5120mb",
+                    "所属组": JSON.parse(groupsJson || '[]'),
+                    "允许主动与所有用户通信": false,
+                    "允许主动与这些组通信": JSON.parse(allowGroupsJson || '[]'),
+                    "允许主动与这些用户通信": JSON.parse(allowUsersJson || '[]'),
+                    "允许管理所有用户的网盘": false
+                };
+            });
+
+            // 生成TXT预览
+            let txtContent = '';
+            parsedContacts.forEach(({ name, password }) => {
+                txtContent += `登录网址：${loginUrl}\n账号：${name}\n密码：${password}\n------------------------\n`;
+            });
+
+            // 更新预览显示
+            document.getElementById('userPreview').textContent = JSON.stringify(userJson, null, 2);
+            document.getElementById('groupPreview').textContent = JSON.stringify(groupJson, null, 2);
+            document.getElementById('txtPreview').textContent = txtContent || '暂无内容';
+
+            // 更新统计信息
+            document.getElementById('userCount').textContent = userJson.length + '个用户';
+            document.getElementById('groupCount').textContent = groupJson.length + '个分组';
+
+            // 实时验证
+            validateForm();
+        }
+
+        // 表单验证
+        function validateForm() {
+            const contacts = document.getElementById('contacts').value.trim();
+            const contactsMsg = document.getElementById('contactsMsg');
+
+            if (!contacts) {
+                contactsMsg.classList.add('show');
+            } else {
+                contactsMsg.classList.remove('show');
+            }
+
+            return contacts;
+        }
+
+        // 清空表单
+        function clearForm() {
+            document.getElementById('contactForm').reset();
+            updatePreview();
+        }
+
+        // 复制到剪贴板
+        function copyToClipboard(elementId) {
+            const element = document.getElementById(elementId);
+            const text = element.textContent;
+            
+            navigator.clipboard.writeText(text).then(() => {
+                showToast('已复制到剪贴板', 'success');
+            }).catch(err => {
+                showToast('复制失败，请手动复制', 'error');
+            });
+        }
+
+        // Toast提示
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.className = 'toast show ' + type;
+            
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 2000);
+        }
+
+        // 导入配置
+        function importConfig() {
+            document.getElementById('importFile').click();
+        }
+
+        // 处理导入文件
+        function handleImport(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const config = JSON.parse(e.target.result);
+
+                    // 清空表单
+                    document.getElementById('contactForm').reset();
+
+                    // 判断是用户配置还是完整配置
+                    if (Array.isArray(config) && config.length > 0 && config[0].hasOwnProperty('名称')) {
+                        // 单独导入用户JSON
+                        const contactsText = config.map(user => {
+                            return `${user.名称} ${user.密码}`;
+                        }).join('\n');
+                        document.getElementById('contacts').value = contactsText;
+
+                        // 如果用户有所属组，也导入分组
+                        const groupNames = new Set();
+                        config.forEach(user => {
+                            if (user.所属组 && Array.isArray(user.所属组)) {
+                                user.所属组.forEach(g => groupNames.add(g));
+                            }
+                        });
+                        if (groupNames.size > 0) {
+                            document.getElementById('groups').value = Array.from(groupNames).join('\n');
+                        }
+                    } else if (config.loginUrl || config.users || config.groups) {
+                        // 导入完整配置
+                        if (config.loginUrl) {
+                            document.getElementById('loginUrl').value = config.loginUrl;
+                        }
+                        if (config.users && Array.isArray(config.users)) {
+                            const contactsText = config.users.map(user => {
+                                return `${user.名称} ${user.密码}`;
+                            }).join('\n');
+                            document.getElementById('contacts').value = contactsText;
+                        }
+                        if (config.groups && Array.isArray(config.groups)) {
+                            const groupsText = config.groups.map(g => g.名称).join('\n');
+                            document.getElementById('groups').value = groupsText;
+                        }
+                    } else if (config.length > 0 && config[0].hasOwnProperty('名称')) {
+                        // 单独导入分组JSON
+                        const groupsText = config.map(g => g.名称).join('\n');
+                        document.getElementById('groups').value = groupsText;
+                    } else {
+                        throw new Error('不支持的JSON格式');
+                    }
+
+                    // 更新预览
+                    updatePreview();
+                    showToast('配置导入成功！', 'success');
+                } catch (err) {
+                    showToast('导入失败：' + (err.message || 'JSON格式错误'), 'error');
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = ''; // 重置文件输入
+        }
+
+        // 页面加载时清空表单
+        window.onload = function() {
+            document.getElementById('contactForm').reset();
+            updatePreview();
+        };
+
+        // 生成ZIP文件并提供下载
+        function generateZip() {
+            const loginUrl = document.getElementById('loginUrl').value.trim();
+            const contacts = document.getElementById('contacts').value.trim();
+            const groups = document.getElementById('groups').value;
+            const allowGroups = document.getElementById('allowGroups').value;
+            const allowUsers = document.getElementById('allowUsers').value;
+
+            if (!contacts) {
+                showToast('用户列表不能为空', 'error');
+                return;
+            }
+
+            // 将用户输入转成 JSON 数组格式
+            const groupsJson = linesToJsonArray(groups);
+            const allowGroupsJson = linesToJsonArray(allowGroups);
+            const allowUsersJson = linesToJsonArray(allowUsers);
+
+            const contactList = contacts.split('\n').map(line => line.trim()).filter(line => line);
+            const allowedUsers = allowUsers.split('\n').map(line => line.trim()).filter(line => line); // 允许通信的用户列表
+
+            // 解析用户，支持"名称 密码"格式
+            const parsedContacts = contactList.map(line => {
+                const parts = line.split(/\s+/);
+                const name = parts[0].trim();
+                const password = parts.length > 1 ? parts[1].trim() : generatePassword();
+                return { name, password };
+            });
+
+            // 生成分组JSON
+            const groupList = groups ? groups.split('\n').map(line => line.trim()).filter(line => line) : [];
+            const groupJson = groupList.map(name => ({ "名称": name }));
+
+            let userJson = [];
+            let zip = new JSZip();  // 创建一个新的 ZIP 文件
+            const now = new Date();
+            const dir = `${now.toISOString().split('T')[0]}_${now.toTimeString().split(' ')[0].replace(/:/g, '')}_创建`;
+
+            // 遍历每个用户并生成文件
+            parsedContacts.forEach(({ name, password }) => {
+                const safeName = name.replace(/[\/\r\n]/g, '_');
+                const userFileName = `${safeName}_联系方式.txt`;
+
+                // 生成文本文件内容
+                const userFileContent = `登录网址：${loginUrl}
+账号：${name}
+密码：${password}`;
+
+                // 将单个用户文件添加到 ZIP 包中
+                zip.file(`${dir}/${userFileName}`, userFileContent);
+
+                // 生成 JSON 数据
+                const item = {
+                    "停用": false,
+                    "名称": name,
+                    "密码": password,
+                    "储存空间": "5120mb",
+                    "所属组": JSON.parse(groupsJson),
+                    "允许主动与所有用户通信": false,
+                    "允许主动与这些组通信": JSON.parse(allowGroupsJson),
+                    "允许主动与这些用户通信": JSON.parse(allowUsersJson),
+                    "允许管理所有用户的网盘": false
+                };
+
+                userJson.push(item);
+            });
+
+            // 将用户JSON和分组JSON分别添加到ZIP包中
+            zip.file(`${dir}/用户配置.json`, JSON.stringify(userJson, null, 2));
+            if (groupJson.length > 0) {
+                zip.file(`${dir}/分组配置.json`, JSON.stringify(groupJson, null, 2));
+            }
+
+            // 打包成 ZIP 文件并下载
+            zip.generateAsync({ type: 'blob' }).then(function(content) {
+                // 创建下载链接
+                const link = document.createElement('a');
+                link.href = URL.createObjectURL(content);
+                link.download = `${dir}.zip`;
+                link.click();
+            });
+        }
+
+        // 导出用户JSON配置
+        function exportUserJson() {
+            const userPreview = document.getElementById('userPreview').textContent;
+            if (userPreview === '[]') {
+                showToast('暂无用户数据', 'error');
+                return;
+            }
+            const now = new Date();
+            const timestamp = `${now.toISOString().split('T')[0]}_${now.toTimeString().split(' ')[0].replace(/:/g, '')}`;
+            downloadFile(userPreview, `用户配置_${timestamp}.json`, 'application/json');
+        }
+
+        // 导出分组JSON配置
+        function exportGroupJson() {
+            const groupPreview = document.getElementById('groupPreview').textContent;
+            if (groupPreview === '[]') {
+                showToast('暂无分组数据', 'error');
+                return;
+            }
+            const now = new Date();
+            const timestamp = `${now.toISOString().split('T')[0]}_${now.toTimeString().split(' ')[0].replace(/:/g, '')}`;
+            downloadFile(groupPreview, `分组配置_${timestamp}.json`, 'application/json');
+        }
+
+        // 导出TXT账号文档
+        function exportTxtAccounts() {
+            const txtPreview = document.getElementById('txtPreview').textContent;
+            if (txtPreview === '暂无内容') {
+                showToast('暂无账号数据', 'error');
+                return;
+            }
+            const now = new Date();
+            const timestamp = `${now.toISOString().split('T')[0]}_${now.toTimeString().split(' ')[0].replace(/:/g, '')}`;
+            downloadFile(txtPreview, `账号文档_${timestamp}.txt`, 'text/plain');
+        }
+
+        // 通用下载函数
+        function downloadFile(content, filename, mimeType) {
+            const blob = new Blob([content], { type: mimeType });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = filename;
+            link.click();
+            URL.revokeObjectURL(url);
+        }
+    </script>
+
+</body>
+</html>
