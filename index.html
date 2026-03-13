@@ -79,6 +79,7 @@
             font-size: 16px;
             margin-bottom: 8px;
             color: #555;
+            font-weight: bold;
         }
 
         textarea, input, button {
@@ -88,6 +89,7 @@
             border-radius: 6px;
             margin-bottom: 20px;
             resize: vertical;
+            background-color: #f8f8f8; /* 添加背景色 */
         }
 
         textarea {
@@ -215,7 +217,7 @@
             padding: 5px 10px;
             border-radius: 4px;
             cursor: pointer;
-            font-size: 12px;
+            font-size: 16px;
             transition: background-color 0.3s;
         }
 
@@ -262,9 +264,129 @@
             padding: 5px 10px;
             border-radius: 4px;
             cursor: pointer;
-            font-size: 12px;
+            font-size: 16px;
             transition: background-color 0.3s;
             opacity: 1;
+        }
+
+        .copy-btn:hover {
+            background-color: #7f8c8d;
+        }
+
+        /* 批量生成区域样式 */
+        .batch-generate-section {
+            margin-bottom: 20px;
+        }
+
+        .batch-generate-inputs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            align-items: center;
+        }
+
+        .batch-generate-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .batch-generate-item label {
+            font-size: 16px;
+            margin: 0;
+            color: #555;
+            white-space: nowrap;
+        }
+
+        .batch-generate-item input {
+            width: 100px;
+            margin: 0;
+            padding: 6px 8px;
+            font-size: 14px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            background-color: #f8f8f8; /* 添加背景色 */
+        }
+
+        .batch-generate-item input:focus {
+            outline: none;
+            border-color: #3498db;
+            box-shadow: 0 0 0 2px rgba(52, 152, 219, 0.2);
+        }
+
+        /* 复选框样式 */
+        .checkbox-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            white-space: nowrap;
+        }
+
+        .checkbox-item input[type="checkbox"] {
+            width: 16px;
+            height: 16px;
+            margin: 0;
+            accent-color: #3498db;
+        }
+
+        .checkbox-item label {
+            margin: 0;
+            font-size: 16px;
+            color: #555;
+            vertical-align: middle;
+        }
+
+        /* Textarea 包装器样式 */
+        .textarea-wrapper {
+            position: relative;
+        }
+
+        .clear-btn {
+            background-color: #95a5a6;
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: background-color 0.3s;
+            margin-bottom: 0;
+        }
+
+        .clear-btn:hover {
+            background-color: #7f8c8d;
+        }
+        
+        /* 批量生成选项容器 */
+        .batch-options-container {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin-top: 15px;
+            padding: 20px;
+            background-color: #fff;
+            border-radius: 8px;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+            border: 1px solid #e1e1e1;
+        }
+        
+        .batch-inputs-row {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        
+        .batch-checkboxes-row {
+            display: flex;
+            gap: 20px;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+            padding: 10px 0;
+            border-top: 1px solid #e1e1e1;
+            margin-top: 10px;
         }
     </style>
     <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
@@ -272,15 +394,61 @@
 <body>
 
     <div id="toast" class="toast"></div>
-    <div class="button-bar">
-        <button type="button" onclick="clearForm()" style="background-color: #e74c3c;">清空表单</button>
-        <button type="button" onclick="generateZip()">打包ZIP下载</button>
-        <button type="button" onclick="exportUserJson()">导出用户JSON配置</button>
-        <button type="button" onclick="exportGroupJson()">导出分组JSON配置</button>
-        <button type="button" onclick="exportTxtAccounts()">导出TXT账号文档</button>
-        <button type="button" onclick="importConfig()" style="background-color: #e67e22;">导入JSON配置</button>
-        <input type="file" id="importFile" accept=".json" style="display: none;" onchange="handleImport(event)" />
+    <div class="button-bar" style="display: block;">
+        <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
+            <button type="button" onclick="clearForm()" style="background-color: #e74c3c;">清空表单</button>
+            <button type="button" onclick="generateZip()">打包ZIP下载</button>
+            <button type="button" onclick="exportUserJson()">导出用户JSON配置</button>
+            <button type="button" onclick="exportGroupJson()">导出分组JSON配置</button>
+            <button type="button" onclick="exportTxtAccounts()">导出TXT账号文档</button>
+            <button type="button" onclick="importConfig()" style="background-color: #e67e22;">导入JSON配置</button>
+            <input type="file" id="importFile" accept=".json" style="display: none;" onchange="handleImport(event)" />
+        </div>
+
+        <!-- 批量生成选项容器 -->
+        <div class="batch-options-container">
+            <!-- 第一行：批量生成输入项 -->
+            <div class="batch-inputs-row">
+                <div class="batch-generate-item">
+                    <label for="batchPrefix">自定前缀:</label>
+                    <input type="text" id="batchPrefix" placeholder="user" oninput="generateBatchUsers()" />
+                </div>
+                <div class="batch-generate-item">
+                    <label for="batchLength">后缀位数:</label>
+                    <input type="number" id="batchLength" placeholder="6" min="1" max="20" oninput="generateBatchUsers()" />
+                </div>
+                <div class="batch-generate-item">
+                    <label for="batchCount">生成数量:</label>
+                    <input type="number" id="batchCount" placeholder="10" min="1" max="100" oninput="generateBatchUsers()" />
+                </div>
+                <div class="batch-generate-item">
+                    <label for="batchStart">起始序号:</label>
+                    <input type="number" id="batchStart" placeholder="1" min="1" max="9999" oninput="generateBatchUsers()" />
+                </div>
+                <div class="batch-generate-item">
+                    <label for="userFreeSpace">储存空间:</label>
+                    <input type="text" id="userFreeSpace" value="5120mb" placeholder="5120mb" oninput="updatePreview()" />
+                </div>
+            </div>
+
+            <!-- 第二行：复选框选项 -->
+            <div class="batch-checkboxes-row">
+                <div class="checkbox-item">
+                    <input type="checkbox" id="userDisabled" onchange="updatePreview()" />
+                    <label for="userDisabled">是否停用账户</label>
+                </div>
+                <div class="checkbox-item">
+                    <input type="checkbox" id="userContactAll" onchange="updatePreview()" />
+                    <label for="userContactAll">允许主动与所有用户通信</label>
+                </div>
+                <div class="checkbox-item">
+                    <input type="checkbox" id="userManageDrive" onchange="updatePreview()" />
+                    <label for="userManageDrive">允许管理所有用户的网盘</label>
+                </div>
+            </div>
+        </div>
     </div>
+
     <div class="container">
         <div class="left-panel">
             <h2>输入区</h2>
@@ -288,17 +456,29 @@
                 <label for="loginUrl">登录网址：</label>
                 <input type="text" id="loginUrl" placeholder="请输入登录网址" oninput="updatePreview()" />
 
-                <label for="contacts" class="required">用户列表（每行一个，格式：名称 密码）：</label>
+                <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px;">
+                    <label for="contacts" class="required" style="margin-top: 8px;">用户列表（每行一个，格式：名称 密码）：</label>
+                    <button type="button" class="clear-btn" onclick="clearTextarea('contacts')">清空</button>
+                </div>
                 <textarea id="contacts" placeholder="请输入用户名称，每行一个（可选加密码，如：张三 abc123）" oninput="updatePreview()"></textarea>
                 <div class="validation-msg" id="contactsMsg">请输入至少一个用户</div>
 
-                <label for="groups">所属组（每行一个，留空则为空数组）：</label>
+                <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px;">
+                    <label for="groups" style="margin-top: 8px;">所属组（每行一个，留空则为空数组）：</label>
+                    <button type="button" class="clear-btn" onclick="clearTextarea('groups')">清空</button>
+                </div>
                 <textarea id="groups" placeholder="请输入所属组，多个组名称每行一个" oninput="updatePreview()"></textarea>
 
-                <label for="allowGroups">允许主动与这些组通信（每行一个，留空则为空数组）：</label>
+                <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px;">
+                    <label for="allowGroups" style="margin-top: 8px;">允许主动与这些组通信（每行一个，留空则为空数组）：</label>
+                    <button type="button" class="clear-btn" onclick="clearTextarea('allowGroups')">清空</button>
+                </div>
                 <textarea id="allowGroups" placeholder="请输入允许主动与这些组通信的组名，每行一个" oninput="updatePreview()"></textarea>
 
-                <label for="allowUsers">允许主动与这些用户通信（每行一个，留空则为空数组）：</label>
+                <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px;">
+                    <label for="allowUsers" style="margin-top: 8px;">允许主动与这些用户通信（每行一个，留空则为空数组）：</label>
+                    <button type="button" class="clear-btn" onclick="clearTextarea('allowUsers')">清空</button>
+                </div>
                 <textarea id="allowUsers" placeholder="请输入允许主动与这些用户通信的用户名，每行一个" oninput="updatePreview()"></textarea>
             </form>
         </div>
@@ -333,6 +513,49 @@
     </div>
 
     <script>
+        // 清空指定textarea
+        function clearTextarea(id) {
+            document.getElementById(id).value = '';
+            updatePreview();
+        }
+
+        // 批量生成用户名
+        function generateBatchUsers() {
+            const prefix = document.getElementById('batchPrefix').value.trim();
+            const suffixLength = parseInt(document.getElementById('batchLength').value);
+            const count = parseInt(document.getElementById('batchCount').value);
+            const start = parseInt(document.getElementById('batchStart').value);
+
+            // 验证参数
+            if (!prefix || isNaN(suffixLength) || isNaN(count) || isNaN(start)) {
+                return;
+            }
+
+            if (suffixLength < 1 || suffixLength > 20) {
+                showToast('后缀位数必须在1-20之间', 'error');
+                return;
+            }
+
+            if (count < 1 || count > 100) {
+                showToast('生成数量必须在1-100之间', 'error');
+                return;
+            }
+
+            // 生成新用户
+            let newUsers = [];
+            for (let i = 0; i < count; i++) {
+                const seqNum = start + i;
+                const seqStr = seqNum.toString().padStart(suffixLength, '0');
+                const username = prefix + seqStr;
+                const password = generatePassword();
+                newUsers.push(`${username} ${password}`);
+            }
+
+            // 替换用户列表
+            document.getElementById('contacts').value = newUsers.join('\n');
+            updatePreview();
+        }
+
         // 生成随机密码
         function generatePassword() {
             const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@%^&*()-_=+[]:;<>.,?';
@@ -358,6 +581,12 @@
             const allowGroups = document.getElementById('allowGroups').value.trim();
             const allowUsers = document.getElementById('allowUsers').value.trim();
 
+            // 获取用户配置选项
+            const userDisabled = document.getElementById('userDisabled').checked;
+            const userContactAll = document.getElementById('userContactAll').checked;
+            const userManageDrive = document.getElementById('userManageDrive').checked;
+            const userFreeSpace = document.getElementById('userFreeSpace').value.trim() || '5120mb';
+
             // 生成分组JSON
             const groupList = groups ? groups.split('\n').map(line => line.trim()).filter(line => line) : [];
             const groupJson = groupList.map(name => ({ "名称": name }));
@@ -380,15 +609,15 @@
 
             const userJson = parsedContacts.map(({ name, password }) => {
                 return {
-                    "停用": false,
+                    "停用": userDisabled,
                     "名称": name,
                     "密码": password,
-                    "储存空间": "5120mb",
+                    "储存空间": userFreeSpace,
                     "所属组": JSON.parse(groupsJson || '[]'),
-                    "允许主动与所有用户通信": false,
+                    "允许主动与所有用户通信": userContactAll,
                     "允许主动与这些组通信": JSON.parse(allowGroupsJson || '[]'),
                     "允许主动与这些用户通信": JSON.parse(allowUsersJson || '[]'),
-                    "允许管理所有用户的网盘": false
+                    "允许管理所有用户的网盘": userManageDrive
                 };
             });
 
@@ -428,6 +657,17 @@
         // 清空表单
         function clearForm() {
             document.getElementById('contactForm').reset();
+            
+            // 清空批量生成选项区域
+            document.getElementById('batchPrefix').value = '';
+            document.getElementById('batchLength').value = '';
+            document.getElementById('batchCount').value = '';
+            document.getElementById('batchStart').value = '';
+            document.getElementById('userFreeSpace').value = '5120mb';
+            document.getElementById('userDisabled').checked = false;
+            document.getElementById('userContactAll').checked = false;
+            document.getElementById('userManageDrive').checked = false;
+            
             updatePreview();
         }
 
@@ -526,8 +766,7 @@
 
         // 页面加载时清空表单
         window.onload = function() {
-            document.getElementById('contactForm').reset();
-            updatePreview();
+            clearForm();
         };
 
         // 生成ZIP文件并提供下载
@@ -537,6 +776,12 @@
             const groups = document.getElementById('groups').value;
             const allowGroups = document.getElementById('allowGroups').value;
             const allowUsers = document.getElementById('allowUsers').value;
+
+            // 获取用户配置选项
+            const userDisabled = document.getElementById('userDisabled').checked;
+            const userContactAll = document.getElementById('userContactAll').checked;
+            const userManageDrive = document.getElementById('userManageDrive').checked;
+            const userFreeSpace = document.getElementById('userFreeSpace').value.trim() || '5120mb';
 
             if (!contacts) {
                 showToast('用户列表不能为空', 'error');
@@ -576,22 +821,23 @@
                 // 生成文本文件内容
                 const userFileContent = `登录网址：${loginUrl}
 账号：${name}
-密码：${password}`;
+密码：${password}
+------------------------`;
 
                 // 将单个用户文件添加到 ZIP 包中
                 zip.file(`${dir}/${userFileName}`, userFileContent);
 
                 // 生成 JSON 数据
                 const item = {
-                    "停用": false,
+                    "停用": userDisabled,
                     "名称": name,
                     "密码": password,
-                    "储存空间": "5120mb",
+                    "储存空间": userFreeSpace,
                     "所属组": JSON.parse(groupsJson),
-                    "允许主动与所有用户通信": false,
+                    "允许主动与所有用户通信": userContactAll,
                     "允许主动与这些组通信": JSON.parse(allowGroupsJson),
                     "允许主动与这些用户通信": JSON.parse(allowUsersJson),
-                    "允许管理所有用户的网盘": false
+                    "允许管理所有用户的网盘": userManageDrive
                 };
 
                 userJson.push(item);
