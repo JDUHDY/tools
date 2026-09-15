@@ -29,7 +29,27 @@
             justify-content: center;
         }
 
-        .button-bar button {
+        /* 吸顶操作栏：滚动时按钮始终可见（作为 body 直接子级，整个页面全程吸顶） */
+        .action-bar {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background-color: #f4f4f9;
+            padding: 10px 0;
+            border-bottom: 1px solid #e1e1e1;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+        }
+
+        .action-bar-inner {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .action-bar button {
             margin: 0;
             background-color: #3498db;
             color: white;
@@ -37,19 +57,19 @@
             transition: background-color 0.3s;
         }
 
-        .button-bar button:hover {
+        .action-bar button:hover {
             background-color: #2980b9;
         }
 
-        .button-bar button:nth-child(2),
-        .button-bar button:nth-child(3),
-        .button-bar button:nth-child(4) {
+        .action-bar button:nth-child(2),
+        .action-bar button:nth-child(3),
+        .action-bar button:nth-child(4) {
             background-color: #27ae60;
         }
 
-        .button-bar button:nth-child(2):hover,
-        .button-bar button:nth-child(3):hover,
-        .button-bar button:nth-child(4):hover {
+        .action-bar button:nth-child(2):hover,
+        .action-bar button:nth-child(3):hover,
+        .action-bar button:nth-child(4):hover {
             background-color: #219a52;
         }
 
@@ -144,6 +164,8 @@
 
         .toast.show {
             opacity: 1;
+            pointer-events: auto;
+            cursor: pointer;
         }
 
         .toast.success {
@@ -152,6 +174,23 @@
 
         .toast.error {
             background-color: #e74c3c;
+        }
+
+        /* 拖拽导入 JSON 时的全屏高亮提示 */
+        body.dragging::after {
+            content: "松开以导入 JSON 配置";
+            position: fixed;
+            inset: 0;
+            background-color: rgba(52, 152, 219, 0.15);
+            border: 4px dashed #3498db;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            font-weight: bold;
+            color: #2980b9;
+            z-index: 2000;
+            pointer-events: none;
         }
 
         button {
@@ -393,9 +432,9 @@
 </head>
 <body>
 
-    <div id="toast" class="toast"></div>
-    <div class="button-bar" style="display: block;">
-        <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
+    <div id="toast" class="toast" role="status" aria-live="polite" title="点击关闭"></div>
+    <div class="action-bar">
+        <div class="action-bar-inner">
             <button type="button" onclick="clearForm()" style="background-color: #e74c3c;">清空表单</button>
             <button type="button" onclick="generateZip()">打包ZIP下载</button>
             <button type="button" onclick="exportUserJson()">导出用户JSON配置</button>
@@ -404,7 +443,9 @@
             <button type="button" onclick="importConfig()" style="background-color: #e67e22;">导入JSON配置</button>
             <input type="file" id="importFile" accept=".json" style="display: none;" onchange="handleImport(event)" />
         </div>
+    </div>
 
+    <div class="button-bar" style="display: block;">
         <!-- 批量生成选项容器 -->
         <div class="batch-options-container">
             <!-- 第一行：批量生成输入项 -->
@@ -445,6 +486,18 @@
                     <input type="checkbox" id="userManageDrive" onchange="updatePreview()" />
                     <label for="userManageDrive">允许管理所有用户的网盘</label>
                 </div>
+                <div class="checkbox-item">
+                    <input type="checkbox" id="userCanAddFriend" onchange="updatePreview()" />
+                    <label for="userCanAddFriend">允许添加好友</label>
+                </div>
+                <div class="checkbox-item">
+                    <input type="checkbox" id="userCanCreateGroup" onchange="updatePreview()" />
+                    <label for="userCanCreateGroup">允许创建群组</label>
+                </div>
+                <div class="checkbox-item">
+                    <input type="checkbox" id="userCanInviteToGroup" onchange="updatePreview()" />
+                    <label for="userCanInviteToGroup">允许邀请用户</label>
+                </div>
             </div>
         </div>
     </div>
@@ -468,18 +521,21 @@
                     <button type="button" class="clear-btn" onclick="clearTextarea('groups')">清空</button>
                 </div>
                 <textarea id="groups" placeholder="请输入所属组，多个组名称每行一个" oninput="updatePreview()"></textarea>
+                <div class="validation-msg" id="groupsMsg"></div>
 
                 <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px;">
                     <label for="allowGroups" style="margin-top: 8px;">允许主动与这些组通信（每行一个，留空则为空数组）：</label>
                     <button type="button" class="clear-btn" onclick="clearTextarea('allowGroups')">清空</button>
                 </div>
                 <textarea id="allowGroups" placeholder="请输入允许主动与这些组通信的组名，每行一个" oninput="updatePreview()"></textarea>
+                <div class="validation-msg" id="allowGroupsMsg"></div>
 
                 <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px;">
                     <label for="allowUsers" style="margin-top: 8px;">允许主动与这些用户通信（每行一个，留空则为空数组）：</label>
                     <button type="button" class="clear-btn" onclick="clearTextarea('allowUsers')">清空</button>
                 </div>
                 <textarea id="allowUsers" placeholder="请输入允许主动与这些用户通信的用户名，每行一个" oninput="updatePreview()"></textarea>
+                <div class="validation-msg" id="allowUsersMsg"></div>
             </form>
         </div>
 
@@ -516,6 +572,9 @@
         // 清空指定textarea
         function clearTextarea(id) {
             document.getElementById(id).value = '';
+            if (id === 'contacts') {
+                generatedPasswordCache.clear();
+            }
             updatePreview();
         }
 
@@ -567,6 +626,27 @@
             return password;
         }
 
+        // 未填密码时生成的自动密码缓存（按名称缓存），确保预览与打包使用同一密码
+        const generatedPasswordCache = new Map();
+
+        // 统一解析用户列表：已填密码直接使用；未填则复用/生成缓存中的密码
+        function parseContacts(contacts) {
+            const contactList = contacts ? contacts.split('\n').map(line => line.trim()).filter(line => line) : [];
+            return contactList.map(line => {
+                const parts = line.split(/\s+/);
+                const name = parts[0].trim();
+                const providedPassword = parts.length > 1 ? parts[1].trim() : '';
+                let password = providedPassword;
+                if (!password) {
+                    if (!generatedPasswordCache.has(name)) {
+                        generatedPasswordCache.set(name, generatePassword());
+                    }
+                    password = generatedPasswordCache.get(name);
+                }
+                return { name, password };
+            });
+        }
+
         // 转换多行文本为 JSON 数组
         function linesToJsonArray(input) {
             const lines = input.trim().split('\n').map(line => line.trim()).filter(line => line);
@@ -585,22 +665,17 @@
             const userDisabled = document.getElementById('userDisabled').checked;
             const userContactAll = document.getElementById('userContactAll').checked;
             const userManageDrive = document.getElementById('userManageDrive').checked;
+            const userCanAddFriend = document.getElementById('userCanAddFriend').checked;
+            const userCanCreateGroup = document.getElementById('userCanCreateGroup').checked;
+            const userCanInviteToGroup = document.getElementById('userCanInviteToGroup').checked;
             const userFreeSpace = document.getElementById('userFreeSpace').value.trim() || '5120mb';
 
             // 生成分组JSON
             const groupList = groups ? groups.split('\n').map(line => line.trim()).filter(line => line) : [];
             const groupJson = groupList.map(name => ({ "名称": name }));
 
-            // 解析用户
-            const contactList = contacts ? contacts.split('\n').map(line => line.trim()).filter(line => line) : [];
-            const allowedUsers = allowUsers ? allowUsers.split('\n').map(line => line.trim()).filter(line => line) : [];
-
-            const parsedContacts = contactList.map(line => {
-                const parts = line.split(/\s+/);
-                const name = parts[0].trim();
-                const password = parts.length > 1 ? parts[1].trim() : generatePassword();
-                return { name, password };
-            });
+            // 解析用户（复用缓存密码，保证与打包ZIP一致）
+            const parsedContacts = parseContacts(contacts);
 
             // 生成用户JSON
             const groupsJson = linesToJsonArray(groups);
@@ -617,7 +692,10 @@
                     "允许主动与所有用户通信": userContactAll,
                     "允许主动与这些组通信": JSON.parse(allowGroupsJson || '[]'),
                     "允许主动与这些用户通信": JSON.parse(allowUsersJson || '[]'),
-                    "允许管理所有用户的网盘": userManageDrive
+                    "允许管理所有用户的网盘": userManageDrive,
+                    "允许添加好友": userCanAddFriend,
+                    "允许创建群组": userCanCreateGroup,
+                    "允许邀请用户": userCanInviteToGroup
                 };
             });
 
@@ -640,24 +718,77 @@
             validateForm();
         }
 
-        // 表单验证
-        function validateForm() {
-            const contacts = document.getElementById('contacts').value.trim();
-            const contactsMsg = document.getElementById('contactsMsg');
-
-            if (!contacts) {
-                contactsMsg.classList.add('show');
-            } else {
-                contactsMsg.classList.remove('show');
+        // 表单校验：检测空用户名、重复用户名、密码含空格等格式问题
+        function getContactIssues(contactsText) {
+            const issues = [];
+            if (!contactsText) {
+                return ['请输入至少一个用户'];
             }
+            const lines = contactsText.split('\n').map(line => line.trim()).filter(line => line);
+            const nameCount = {};
+            lines.forEach((line, idx) => {
+                const parts = line.split(/\s+/);
+                const name = parts[0];
+                if (!name) {
+                    issues.push('第' + (idx + 1) + '行缺少用户名');
+                } else {
+                    nameCount[name] = (nameCount[name] || 0) + 1;
+                }
+                if (parts.length > 2) {
+                    issues.push('第' + (idx + 1) + '行「' + (name || '?') + '」有多余的空格分隔内容，密码请勿含空格');
+                }
+            });
+            Object.keys(nameCount).forEach(name => {
+                if (nameCount[name] > 1) {
+                    issues.push('用户名「' + name + '」重复了 ' + nameCount[name] + ' 次');
+                }
+            });
+            return issues;
+        }
 
-            return contacts;
+        // 检查单行一个名称的列表（所属组/允许通信列表）是否有重复
+        function getListIssues(fieldName, text) {
+            const issues = [];
+            if (!text) return issues;
+            const nameCount = {};
+            text.split('\n').map(line => line.trim()).filter(line => line).forEach(name => {
+                nameCount[name] = (nameCount[name] || 0) + 1;
+            });
+            Object.keys(nameCount).forEach(name => {
+                if (nameCount[name] > 1) {
+                    issues.push(fieldName + '「' + name + '」重复了 ' + nameCount[name] + ' 次');
+                }
+            });
+            return issues;
+        }
+
+        // 表单验证：各字段的问题显示在对应列表下方
+        function validateForm() {
+            const fieldMsgs = {
+                contacts: getContactIssues(document.getElementById('contacts').value.trim()),
+                groups: getListIssues('所属组', document.getElementById('groups').value.trim()),
+                allowGroups: getListIssues('允许通信的组', document.getElementById('allowGroups').value.trim()),
+                allowUsers: getListIssues('允许通信的用户', document.getElementById('allowUsers').value.trim())
+            };
+            let valid = true;
+            Object.keys(fieldMsgs).forEach(field => {
+                const el = document.getElementById(field + 'Msg');
+                const issues = fieldMsgs[field];
+                el.textContent = issues.join('；');
+                if (issues.length > 0) {
+                    el.classList.add('show');
+                    valid = false;
+                } else {
+                    el.classList.remove('show');
+                }
+            });
+            return valid;
         }
 
         // 清空表单
         function clearForm() {
             document.getElementById('contactForm').reset();
-            
+
             // 清空批量生成选项区域
             document.getElementById('batchPrefix').value = '';
             document.getElementById('batchLength').value = '';
@@ -667,7 +798,12 @@
             document.getElementById('userDisabled').checked = false;
             document.getElementById('userContactAll').checked = false;
             document.getElementById('userManageDrive').checked = false;
-            
+            document.getElementById('userCanAddFriend').checked = false;
+            document.getElementById('userCanCreateGroup').checked = false;
+            document.getElementById('userCanInviteToGroup').checked = false;
+
+            generatedPasswordCache.clear();
+
             updatePreview();
         }
 
@@ -683,15 +819,16 @@
             });
         }
 
-        // Toast提示
+        // Toast提示：错误消息停留更久，点击可关闭
+        let toastTimer = null;
         function showToast(message, type = 'success') {
             const toast = document.getElementById('toast');
             toast.textContent = message;
             toast.className = 'toast show ' + type;
-            
-            setTimeout(() => {
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
                 toast.classList.remove('show');
-            }, 2000);
+            }, type === 'error' ? 6000 : 2500);
         }
 
         // 导入配置
@@ -699,74 +836,113 @@
             document.getElementById('importFile').click();
         }
 
-        // 处理导入文件
+        // 处理导入文件（文件选择框）
         function handleImport(event) {
             const file = event.target.files[0];
+            event.target.value = ''; // 重置文件输入
             if (!file) return;
+            readAndApplyConfig(file);
+        }
 
+        // 读取并应用 .json 配置文件（选择/拖拽共用）
+        function readAndApplyConfig(file) {
             const reader = new FileReader();
             reader.onload = function(e) {
-                try {
-                    const config = JSON.parse(e.target.result);
+                applyImportedConfig(e.target.result);
+            };
+            reader.onerror = function() {
+                showToast('文件读取失败，请重试', 'error');
+            };
+            reader.readAsText(file);
+        }
 
-                    // 清空表单
-                    document.getElementById('contactForm').reset();
+        // 解析并应用导入的配置
+        function applyImportedConfig(text) {
+            try {
+                const config = JSON.parse(text);
 
-                    // 判断是用户配置还是完整配置
-                    if (Array.isArray(config) && config.length > 0 && config[0].hasOwnProperty('名称')) {
-                        // 单独导入用户JSON
-                        const contactsText = config.map(user => {
+                // 清空表单
+                document.getElementById('contactForm').reset();
+                generatedPasswordCache.clear();
+
+                // 判断是用户配置还是完整配置
+                if (Array.isArray(config) && config.length > 0 && config[0].hasOwnProperty('名称')) {
+                    // 单独导入用户JSON
+                    const contactsText = config.map(user => {
+                        return `${user.名称} ${user.密码}`;
+                    }).join('\n');
+                    document.getElementById('contacts').value = contactsText;
+
+                    // 如果用户有所属组，也导入分组
+                    const groupNames = new Set();
+                    config.forEach(user => {
+                        if (user.所属组 && Array.isArray(user.所属组)) {
+                            user.所属组.forEach(g => groupNames.add(g));
+                        }
+                    });
+                    if (groupNames.size > 0) {
+                        document.getElementById('groups').value = Array.from(groupNames).join('\n');
+                    }
+                } else if (config.loginUrl || config.users || config.groups) {
+                    // 导入完整配置
+                    if (config.loginUrl) {
+                        document.getElementById('loginUrl').value = config.loginUrl;
+                    }
+                    if (config.users && Array.isArray(config.users)) {
+                        const contactsText = config.users.map(user => {
                             return `${user.名称} ${user.密码}`;
                         }).join('\n');
                         document.getElementById('contacts').value = contactsText;
-
-                        // 如果用户有所属组，也导入分组
-                        const groupNames = new Set();
-                        config.forEach(user => {
-                            if (user.所属组 && Array.isArray(user.所属组)) {
-                                user.所属组.forEach(g => groupNames.add(g));
-                            }
-                        });
-                        if (groupNames.size > 0) {
-                            document.getElementById('groups').value = Array.from(groupNames).join('\n');
-                        }
-                    } else if (config.loginUrl || config.users || config.groups) {
-                        // 导入完整配置
-                        if (config.loginUrl) {
-                            document.getElementById('loginUrl').value = config.loginUrl;
-                        }
-                        if (config.users && Array.isArray(config.users)) {
-                            const contactsText = config.users.map(user => {
-                                return `${user.名称} ${user.密码}`;
-                            }).join('\n');
-                            document.getElementById('contacts').value = contactsText;
-                        }
-                        if (config.groups && Array.isArray(config.groups)) {
-                            const groupsText = config.groups.map(g => g.名称).join('\n');
-                            document.getElementById('groups').value = groupsText;
-                        }
-                    } else if (config.length > 0 && config[0].hasOwnProperty('名称')) {
-                        // 单独导入分组JSON
-                        const groupsText = config.map(g => g.名称).join('\n');
-                        document.getElementById('groups').value = groupsText;
-                    } else {
-                        throw new Error('不支持的JSON格式');
                     }
-
-                    // 更新预览
-                    updatePreview();
-                    showToast('配置导入成功！', 'success');
-                } catch (err) {
-                    showToast('导入失败：' + (err.message || 'JSON格式错误'), 'error');
+                    if (config.groups && Array.isArray(config.groups)) {
+                        const groupsText = config.groups.map(g => g.名称).join('\n');
+                        document.getElementById('groups').value = groupsText;
+                    }
+                } else if (config.length > 0 && config[0].hasOwnProperty('名称')) {
+                    // 单独导入分组JSON
+                    const groupsText = config.map(g => g.名称).join('\n');
+                    document.getElementById('groups').value = groupsText;
+                } else {
+                    throw new Error('不支持的JSON格式');
                 }
-            };
-            reader.readAsText(file);
-            event.target.value = ''; // 重置文件输入
+
+                // 更新预览
+                updatePreview();
+                showToast('配置导入成功！', 'success');
+            } catch (err) {
+                showToast('导入失败：' + (err.message || 'JSON格式错误'), 'error');
+            }
         }
 
         // 页面加载时清空表单
         window.onload = function() {
             clearForm();
+
+            // 拖拽 .json 文件到页面即可导入
+            window.addEventListener('dragover', function(e) {
+                e.preventDefault();
+                if (e.dataTransfer && Array.from(e.dataTransfer.types).indexOf('Files') !== -1) {
+                    document.body.classList.add('dragging');
+                }
+            });
+            window.addEventListener('dragleave', function(e) {
+                if (!e.relatedTarget) {
+                    document.body.classList.remove('dragging');
+                }
+            });
+            window.addEventListener('drop', function(e) {
+                e.preventDefault();
+                document.body.classList.remove('dragging');
+                const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+                if (file) {
+                    readAndApplyConfig(file);
+                }
+            });
+
+            // Toast 点击关闭
+            document.getElementById('toast').addEventListener('click', function() {
+                this.classList.remove('show');
+            });
         };
 
         // 生成ZIP文件并提供下载
@@ -781,10 +957,16 @@
             const userDisabled = document.getElementById('userDisabled').checked;
             const userContactAll = document.getElementById('userContactAll').checked;
             const userManageDrive = document.getElementById('userManageDrive').checked;
+            const userCanAddFriend = document.getElementById('userCanAddFriend').checked;
+            const userCanCreateGroup = document.getElementById('userCanCreateGroup').checked;
+            const userCanInviteToGroup = document.getElementById('userCanInviteToGroup').checked;
             const userFreeSpace = document.getElementById('userFreeSpace').value.trim() || '5120mb';
 
-            if (!contacts) {
-                showToast('用户列表不能为空', 'error');
+            if (!validateForm()) {
+                const msgs = ['contacts', 'groups', 'allowGroups', 'allowUsers']
+                    .map(field => document.getElementById(field + 'Msg').textContent)
+                    .filter(text => text);
+                showToast(msgs.join('；') || '请先修正列表中的格式问题', 'error');
                 return;
             }
 
@@ -793,16 +975,8 @@
             const allowGroupsJson = linesToJsonArray(allowGroups);
             const allowUsersJson = linesToJsonArray(allowUsers);
 
-            const contactList = contacts.split('\n').map(line => line.trim()).filter(line => line);
-            const allowedUsers = allowUsers.split('\n').map(line => line.trim()).filter(line => line); // 允许通信的用户列表
-
-            // 解析用户，支持"名称 密码"格式
-            const parsedContacts = contactList.map(line => {
-                const parts = line.split(/\s+/);
-                const name = parts[0].trim();
-                const password = parts.length > 1 ? parts[1].trim() : generatePassword();
-                return { name, password };
-            });
+            // 解析用户（复用缓存密码，保证与预览一致），支持"名称 密码"格式
+            const parsedContacts = parseContacts(contacts);
 
             // 生成分组JSON
             const groupList = groups ? groups.split('\n').map(line => line.trim()).filter(line => line) : [];
@@ -837,7 +1011,10 @@
                     "允许主动与所有用户通信": userContactAll,
                     "允许主动与这些组通信": JSON.parse(allowGroupsJson),
                     "允许主动与这些用户通信": JSON.parse(allowUsersJson),
-                    "允许管理所有用户的网盘": userManageDrive
+                    "允许管理所有用户的网盘": userManageDrive,
+                    "允许添加好友": userCanAddFriend,
+                    "允许创建群组": userCanCreateGroup,
+                    "允许邀请用户": userCanInviteToGroup
                 };
 
                 userJson.push(item);
